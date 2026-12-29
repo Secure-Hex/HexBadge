@@ -34,6 +34,7 @@ $invalidClaims = [
     'SQL id instead of UUID' => [$a['id']], 'object instead of list' => ['id' => $a['uuid']],
     'duplicate UUID' => [$a['uuid'], strtoupper($a['uuid'])], 'too many' => array_fill(0, 1001, $a['uuid']),
     'unknown company' => [uuid4()], 'inactive company' => [$inactive['uuid']],
+    'nil UUID' => ['00000000-0000-0000-0000-000000000000'],
     'partially valid' => [$a['uuid'], uuid4()],
 ];
 foreach ($invalidClaims as $case => $value) {
@@ -110,4 +111,11 @@ check('superadmin can open a company created after login',
 // Switching back to admin reapplies the signed subset; another superadmin avoids the existing last-admin guard.
 hermesLogin($client, $pem, ['company_ids' => [$b['uuid']]] + $base);
 check('superadmin to admin applies only the assigned subset', Auth::role() === 'admin' && Auth::companyIds() === [$b['id']]);
+
+$legacyUuid = '123e4567-e89b-12d3-a456-426614174000';
+$legacyId = db()->insert('companies', ['uuid' => $legacyUuid, 'name' => 'hbtest company', 'is_active' => 1]);
+$response = hermesLogin($client, $pem, ['company_ids' => [$legacyUuid]] + $base);
+check('a signed legacy UUID v1 selects its existing company without rewriting the UUID', loggedInTo($response, '/admin')
+    && Auth::companyIds() === [$legacyId] && Auth::companyId() === $legacyId
+    && db()->fetchColumn('SELECT uuid FROM companies WHERE id = ?', [$legacyId]) === $legacyUuid);
 echo "\n{$passes} passed, {$failures} failed.\n";

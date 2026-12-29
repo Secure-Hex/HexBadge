@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace HexBadge\Services;
 
 use HexBadge\Core\Database;
-use HexBadge\Core\Validator;
 use InvalidArgumentException;
 use LogicException;
 
@@ -37,13 +36,15 @@ final class HermesCompanyAccess
         if (!is_array($raw) || !array_is_list($raw) || $raw === [] || count($raw) > 1000) {
             throw new InvalidArgumentException('Missing or invalid company_ids');
         }
-        $validator = new Validator();
         $uuids = [];
         foreach ($raw as $uuid) {
-            if (!is_string($uuid)) {
+            // Existing companies can have UUID v1. The catalog/DB, not the UUID version,
+            // determines whether the identifier names a company this admin may access.
+            if (!is_string($uuid) || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $uuid)
+                || $uuid === '00000000-0000-0000-0000-000000000000') {
                 throw new InvalidArgumentException('Invalid company UUID');
             }
-            $uuids[] = $validator->uuid($uuid);
+            $uuids[] = strtolower($uuid);
         }
         if (count(array_unique($uuids)) !== count($uuids)) {
             throw new InvalidArgumentException('Duplicate company UUID');
