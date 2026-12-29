@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.9.0] - 2026-12-29
+### Nuevas funcionalidades
+- manage administrator company access through Hermes (701abc6)
+
 ## [1.8.1] - 2026-11-25
 ### Correcciones
 - fall back to PNG/JPEG when GD lacks WebP support (7dea124)
