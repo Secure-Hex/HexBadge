@@ -8,6 +8,12 @@ final class Company extends Model
 {
     protected static string $table = 'companies';
 
+    /** @return list<array{id:string,name:string}> */
+    public static function activeCatalog(): array
+    {
+        return static::db()->fetchAll('SELECT uuid AS id, name FROM companies WHERE is_active = 1 ORDER BY name, uuid');
+    }
+
     /**
      * @return array<int,array<string,mixed>>
      */

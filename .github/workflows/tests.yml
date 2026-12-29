@@ -42,4 +42,6 @@ jobs:
 
       - run: php tests/oidc_test.php
       - run: php tests/auth_db_test.php
+      - run: php tests/auth_db_test.php company-access
+      - run: php tests/companies_api_test.php
       - run: php tests/mcp_test.php

@@ -20,6 +20,11 @@ final class ApiController
 {
     // ---- Endpoints ---------------------------------------------------
 
+    public function listCompanies(Request $request): Response
+    {
+        return $this->run($request, 'listCompanies');
+    }
+
     public function listTemplates(Request $request): Response
     {
         return $this->run($request, 'listTemplates');
