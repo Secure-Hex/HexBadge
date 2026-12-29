@@ -11,6 +11,8 @@ return [
     'scopes'        => 'openid profile email roles',
     // Enable after Hermes is configured to issue company_ids for HexBadge administrators.
     'company_access' => filter_var(env('HERMES_COMPANY_ACCESS', 'false'), FILTER_VALIDATE_BOOLEAN),
+    // Dedicated machine credential for GET /api/v1/companies. Store only its SHA-256 here.
+    'companies_token_sha256' => env('HERMES_COMPANIES_TOKEN_SHA256', ''),
     // Break-glass: login local con contraseña, solo superadmins. Apagado por defecto.
     'local_login'   => filter_var(env('ADMIN_LOCAL_LOGIN', 'false'), FILTER_VALIDATE_BOOLEAN),
 ];

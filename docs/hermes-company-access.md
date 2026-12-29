@@ -9,9 +9,12 @@ del login. `issuer` conserva la asignación local existente.
 
 `GET https://badge.securehex.cl/api/v1/companies`
 
-- `Authorization: Bearer <API key dedicada>`; scope único recomendado: `companies:read`.
-- La key debe pertenecer a un superadmin activo y global (`company_id IS NULL`). Las keys
-  de usuarios sin empresa que no sean superadmins no tienen acceso al catálogo.
+- `Authorization: Bearer <credencial de máquina dedicada>`. HexBadge guarda solo su SHA-256
+  en `HERMES_COMPANIES_TOKEN_SHA256`; Hermes guarda el valor en su backend protegido.
+  Esta credencial permite exclusivamente leer este catálogo y no depende de cuentas humanas.
+- Las API keys ordinarias siguen necesitando `companies:read` y un dueño superadmin activo
+  global (`company_id IS NULL`). Una key de un administrador de empresa no concede acceso
+  global al catálogo. La integración de máquina usa su propia credencial, sin crear usuarios.
 - Solo se publican empresas activas y solo sus UUID y nombres. No se publican datos SMTP,
   emails, credenciales ni los ids numéricos de la base de datos.
 - Autenticación, rate limit y auditoría son los de la API v1 existente.
@@ -26,8 +29,8 @@ del login. `issuer` conserva la asignación local existente.
 }
 ```
 
-Un catálogo sin empresas activas responde `200` con `data: []`. Falta de credencial,
-expiración o dueño desactivado: `401`; scope insuficiente o dueño no global: `403`.
+Un catálogo sin empresas activas responde `200` con `data: []`. Una credencial no válida
+responde `401`; una API key ordinaria sin scope suficiente o dueño global responde `403`.
 
 Hermes vincula esta integración al `client_id` de HexBadge, nunca al nombre o slug de una
 aplicación. La credencial del catálogo es independiente del secreto OIDC y queda en el
@@ -62,6 +65,8 @@ empresa desconocida/inactiva impide el login de un `admin`. No se acepta parcial
 La vinculación/JIT, los cambios de perfil/rol y el reemplazo de `user_companies` y la empresa
 primaria ocurren en la misma transacción. Si falla la validación, se revierte todo. Los
 cambios se auditan como `user.hermes.companies_changed` con UUID anteriores y nuevos.
+El rol de Hermes es autoritativo aunque cambie al último superadmin local a `admin`:
+HexBadge no conserva privilegios globales para evitar quedarse sin un superadmin local.
 
 Las empresas de administradores ya vinculados a Hermes se muestran en modo consulta dentro
 de HexBadge; su endpoint de edición local rechaza cambios. Las asignaciones se aplican en
@@ -71,7 +76,10 @@ el próximo login. La revalidación de sesiones existentes es un trabajo separad
 
 1. Desplegar HexBadge con `HERMES_COMPANY_ACCESS=false` (valor por defecto). El catálogo
    queda disponible; el login conserva el comportamiento previo.
-2. Crear desde un superadmin global una API key dedicada con `companies:read`.
+2. Generar una credencial de máquina aleatoria e independiente del secreto OIDC y de las
+   API keys humanas. Guardarla en un archivo protegido del servidor y configurar solo su
+   SHA-256 en `HERMES_COMPANIES_TOKEN_SHA256` de HexBadge. No cambiar permisos de usuarios
+   para mantener disponible el catálogo.
 3. Configurar en Hermes el `client_id` exacto, la URL de catálogo y la credencial backend.
    Aplicar su migración y desplegar su selector, persistencia y claims.
    Variables del backend de Hermes: `HEXBADGE_APPLICATION_CLIENT_ID`,
@@ -99,6 +107,7 @@ php tests/oidc_test.php
 php tests/auth_db_test.php
 php tests/auth_db_test.php company-access
 php tests/companies_api_test.php
+php tests/companies_api_test.php machine
 php tests/mcp_test.php
 ```
 

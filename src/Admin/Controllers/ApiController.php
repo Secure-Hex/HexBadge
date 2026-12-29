@@ -7,6 +7,7 @@ namespace HexBadge\Admin\Controllers;
 use HexBadge\Core\Request;
 use HexBadge\Core\Response;
 use HexBadge\Services\ApiOperations;
+use HexBadge\Services\HermesCompanyCatalogue;
 
 /**
  * API REST v1 (CLAUDE.md §6.4).
@@ -22,6 +23,10 @@ final class ApiController
 
     public function listCompanies(Request $request): Response
     {
+        $catalogue = HermesCompanyCatalogue::read($request);
+        if ($catalogue !== null) {
+            return $this->respond($catalogue);
+        }
         return $this->run($request, 'listCompanies');
     }
 

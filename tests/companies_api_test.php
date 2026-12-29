@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 /** Hermes company catalog: real router, API auth, scopes and database. Uses only a throwaway DB. */
+const MACHINE_TOKEN = 'hxc_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+$machine = ($argv[1] ?? '') === 'machine';
+$envFile = (string) tempnam(sys_get_temp_dir(), 'hb-catalogue-env-');
+$baseEnv = is_readable(dirname(__DIR__) . '/.env') ? file_get_contents(dirname(__DIR__) . '/.env') : '';
+file_put_contents($envFile, $baseEnv . "\nHERMES_COMPANIES_TOKEN_SHA256=" . ($machine ? hash('sha256', MACHINE_TOKEN) : '') . "\n");
+define('HEXBADGE_ENV_FILE', $envFile);
+register_shutdown_function(static function () use ($envFile): void { @unlink($envFile); });
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 if (env('APP_ENV', 'production') !== 'testing') {
@@ -80,6 +87,31 @@ try {
     $db->update('users', ['is_active' => 1], 'id = ?', [$admin]);
     $db->query('UPDATE companies SET is_active = 0');
     check('empty catalog is a successful empty list', (json_decode(catalog($key)->body(), true)['data'] ?? null) === []);
+    if ($machine) {
+        $db->query('UPDATE companies SET is_active = 1 WHERE id IN (?, ?)', [$a, $b]);
+        $db->update('users', ['role' => 'admin', 'company_id' => $a], 'id = ?', [$admin]);
+        $response = catalog(MACHINE_TOKEN);
+        check('machine catalog works after the last global owner becomes a company admin',
+            (int) $db->fetchColumn("SELECT COUNT(*) FROM users WHERE role='superadmin' AND company_id IS NULL AND is_active=1") === 0
+            && $response->status() === 200 && count(json_decode($response->body(), true)['data']) === 2);
+        check('ordinary API keys still cannot widen a company admin to the global catalog', catalog($key)->status() === 403);
+        $db->query('UPDATE users SET is_active = 0');
+        check('machine catalog is independent of every human account activation state', catalog(MACHINE_TOKEN)->status() === 200);
+        check('a wrong machine credential is refused', catalog(MACHINE_TOKEN . 'x')->status() === 401);
+        check('machine credential cannot access the general API', catalog(MACHINE_TOKEN, 'GET', '/api/v1/templates')->status() === 401);
+        check('machine credential has no catalog write route', catalog(MACHINE_TOKEN, 'POST')->status() === 404);
+        check('machine access is audited without the credential or a human API key',
+            (int) $db->fetchColumn("SELECT COUNT(*) FROM audit_logs WHERE api_key_id IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.integration')) = 'hermes-company-catalogue'") > 0
+            && (int) $db->fetchColumn('SELECT COUNT(*) FROM api_keys WHERE key_hash = ?', [hash('sha256', MACHINE_TOKEN)]) === 0);
+        $limit = (int) config('rate_limit.api', 100);
+        for ($attempt = 0; $attempt <= $limit; $attempt++) {
+            $limited = catalog(MACHINE_TOKEN);
+            if ($limited->status() !== 200) {
+                break;
+            }
+        }
+        check('machine catalog applies the API rate limit', $limited->status() === 429);
+    }
 } finally {
     $db->rollBack();
 }

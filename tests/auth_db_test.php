@@ -399,9 +399,10 @@ db()->update('users', ['is_active' => 0], 'id = ?', [$otherSuper]);
 try {
     $mark = auditMark();
     $response = hermesLogin($client, $pem, ['sub' => $s6, 'email' => 'super' . MARK, 'roles' => ['admin']]);
-    check('last active superadmin keeps the role and the block is audited', loggedInTo($response, '/admin')
-        && userBy('id', (string) $super)['role'] === 'superadmin' && ($_SESSION['user_role'] ?? null) === 'superadmin'
-        && (audited($mark, 'user.hermes.role_demotion_blocked')['claimed_role'] ?? null) === 'admin');
+    check('last local superadmin receives the Hermes admin role and the change is audited', loggedInTo($response, '/admin')
+        && userBy('id', (string) $super)['role'] === 'admin' && ($_SESSION['user_role'] ?? null) === 'admin'
+        && (audited($mark, 'user.role.changed')['to'] ?? null) === 'admin'
+        && audited($mark, 'user.hermes.role_demotion_blocked') === null);
 } finally {
     foreach ($restoreSuperadmins as $row) {
         db()->query('UPDATE users SET is_active = 1, updated_at = ? WHERE id = ?', [$row['updated_at'], $row['id']]);

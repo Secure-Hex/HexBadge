@@ -584,11 +584,9 @@ final class AuthController extends Controller
         $events  = [];
         $oldRole = (string) $user['role'];
 
-        if ($oldRole === 'superadmin' && $role !== 'superadmin' && $this->isLastActiveSuperadmin($db, (int) $user['id'])) {
-            // Never lock everyone out of the panel because of a Hermes role change.
-            $fields['role'] = 'superadmin';
-            $events[] = ['user.hermes.role_demotion_blocked', ['claimed_role' => $role]];
-        } elseif ($oldRole !== $role) {
+        // Hermes owns the role, even when this removes the last local superadmin.
+        // Access can be granted again through Hermes; a local fallback must not elevate it.
+        if ($oldRole !== $role) {
             $events[] = ['user.role.changed', ['from' => $oldRole, 'to' => $role, 'method' => 'hermes']];
         }
 
@@ -597,19 +595,6 @@ final class AuthController extends Controller
         }
         $db->update('users', $fields, 'id = ?', [(int) $user['id']]);
         return $events;
-    }
-
-    /**
-     * Locks the active superadmin rows, so two concurrent demotions cannot both pass.
-     * ponytail: role is not indexed, so this locks the scanned users rows; fine for a small table.
-     */
-    private function isLastActiveSuperadmin(Database $db, int $userId): bool
-    {
-        $ids = array_map('intval', array_column(
-            $db->fetchAll("SELECT id FROM users WHERE role = 'superadmin' AND is_active = 1 FOR UPDATE"),
-            'id'
-        ));
-        return array_diff($ids, [$userId]) === [];
     }
 
     /** A duplicate key (concurrent first login) or a deadlock: worth one more attempt. */
