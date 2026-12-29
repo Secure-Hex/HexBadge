@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.9.2] - 2026-12-29
+### Correcciones
+- honor Hermes demotions for the last superadmin (f2139f2)
+
 ## [1.9.1] - 2026-12-29
 ### Correcciones
 - accept legacy company UUIDs from Hermes (cb40337)
