@@ -72,6 +72,11 @@ el próximo login. La revalidación de sesiones existentes es un trabajo separad
 2. Crear desde un superadmin global una API key dedicada con `companies:read`.
 3. Configurar en Hermes el `client_id` exacto, la URL de catálogo y la credencial backend.
    Aplicar su migración y desplegar su selector, persistencia y claims.
+   Variables del backend de Hermes: `HEXBADGE_APPLICATION_CLIENT_ID`,
+   `HEXBADGE_COMPANIES_URL=https://badge.securehex.cl/api/v1/companies` y
+   `HEXBADGE_COMPANIES_TOKEN`. La credencial se transfiere mediante un archivo protegido
+   del servidor, no por mensajes ni registros. Su migración es
+   `0014_hexbadge_company_access` (`AppAccess.company_ids`).
 4. Asignar empresas a todos los accesos `admin` existentes en Hermes, incluyendo los que
    se editen desde usuarios, matriz de aplicaciones y aprobación de solicitudes.
 5. Confirmar que un login de prueba recibe `company_ids` válidos. Entonces activar
