@@ -50,6 +50,8 @@ try {
     $a = $company('Catalog A');
     $b = $company('Catalog B');
     $inactive = $company('Catalog hidden', 0);
+    $legacyUuid = '123e4567-e89b-12d3-a456-426614174000';
+    $db->insert('companies', ['uuid' => $legacyUuid, 'name' => 'Catalog legacy UUID v1', 'is_active' => 1]);
     $admin = $user('superadmin');
     $keys = new ApiKeyService();
     $key = $keys->generate($admin, 'Hermes catalog', ['companies:read'])['key'];
@@ -68,6 +70,7 @@ try {
     check('only UUID and name are exposed', array_reduce($body['data'] ?? [], static fn (bool $ok, array $row): bool => $ok && array_keys($row) === ['id', 'name'], true)
         && !str_contains($response->body(), 'must-not-be-returned'));
     check('inactive companies are not exposed', !in_array($db->fetchColumn('SELECT uuid FROM companies WHERE id = ?', [$inactive]), array_column($body['data'], 'id'), true));
+    check('legacy UUID v1 companies are exposed without changing their identifiers', in_array($legacyUuid, array_column($body['data'], 'id'), true));
     check('the catalog key cannot read templates', catalog($key, 'GET', '/api/v1/templates')->status() === 403);
     check('catalog has no POST route', catalog($key, 'POST')->status() === 404);
     $expired = $keys->generate($admin, 'expired', ['companies:read'], date('Y-m-d H:i:s', time() - 60))['key'];

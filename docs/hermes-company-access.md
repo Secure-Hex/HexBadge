@@ -44,7 +44,9 @@ Para el cliente vinculado y el scope `roles`, Hermes emite en el ID token y `/us
 }
 ```
 
-- `admin`: requiere de 1 a 1000 UUID v4 de empresas activas, sin duplicados. Hermes muestra
+- `admin`: requiere de 1 a 1000 UUID no nulos de empresas activas, sin duplicados y con formato
+  canónico `8-4-4-4-12` (normalizado a minúsculas). Se admiten versiones heredadas, como v1,
+  además de v4: los identificadores existentes no se cambian. Hermes muestra
   el catálogo y la selección actual al editar un acceso. La primera empresa de la lista
   es la primaria de HexBadge, también utilizada por sus API keys.
 - `superadmin`: acceso global; no necesita una lista y HexBadge la ignora.
