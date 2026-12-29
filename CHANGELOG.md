@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.9.1] - 2026-12-29
+### Correcciones
+- accept legacy company UUIDs from Hermes (cb40337)
+
 ## [1.9.0] - 2026-12-29
 ### Nuevas funcionalidades
 - manage administrator company access through Hermes (701abc6)
