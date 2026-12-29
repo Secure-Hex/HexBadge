@@ -108,7 +108,7 @@ $future = $company();
 check('superadmin can open a company created after login',
     (new CompanyController())->edit(req('GET', '/admin/companies/' . $future['uuid'] . '/edit'), $future['uuid'])->status() === 200);
 
-// Switching back to admin reapplies the signed subset; another superadmin avoids the existing last-admin guard.
+// Switching back to admin reapplies the signed subset.
 hermesLogin($client, $pem, ['company_ids' => [$b['uuid']]] + $base);
 check('superadmin to admin applies only the assigned subset', Auth::role() === 'admin' && Auth::companyIds() === [$b['id']]);
 
@@ -118,4 +118,27 @@ $response = hermesLogin($client, $pem, ['company_ids' => [$legacyUuid]] + $base)
 check('a signed legacy UUID v1 selects its existing company without rewriting the UUID', loggedInTo($response, '/admin')
     && Auth::companyIds() === [$legacyId] && Auth::companyId() === $legacyId
     && db()->fetchColumn('SELECT uuid FROM companies WHERE id = ?', [$legacyId]) === $legacyUuid);
+
+// Regression: the only local superadmin must become the scoped admin Hermes requested.
+$restore = db()->fetchAll("SELECT id, updated_at FROM users WHERE role='superadmin' AND is_active=1 AND id<>?", [(int) $admin['id']]);
+db()->update('users', ['role' => 'superadmin', 'company_id' => null], 'id = ?', [(int) $admin['id']]);
+try {
+    foreach ($restore as $row) {
+        db()->update('users', ['is_active' => 0], 'id = ?', [$row['id']]);
+    }
+    $mark = auditMark();
+    $response = hermesLogin($client, $pem, ['company_ids' => [$a['uuid']]] + $base);
+    check('the last superadmin becomes admin with exactly the company signed by Hermes', loggedInTo($response, '/admin')
+        && Auth::role() === 'admin' && Auth::companyIds() === [$a['id']]
+        && userBy('id', (string) $admin['id'])['role'] === 'admin'
+        && (int) db()->fetchColumn("SELECT COUNT(*) FROM users WHERE role='superadmin' AND is_active=1") === 0
+        && (audited($mark, 'user.role.changed')['to'] ?? null) === 'admin');
+    check('the demoted last superadmin cannot open another company or global administration',
+        (new CompanyController())->edit(req('GET', '/admin/companies/' . $b['uuid'] . '/edit'), $b['uuid'])->status() === 403
+        && (new CompanyController())->index(req('GET', '/admin/companies'))->status() === 403);
+} finally {
+    foreach ($restore as $row) {
+        db()->query('UPDATE users SET is_active=1, updated_at=? WHERE id=?', [$row['updated_at'], $row['id']]);
+    }
+}
 echo "\n{$passes} passed, {$failures} failed.\n";
