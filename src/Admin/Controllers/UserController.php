@@ -13,6 +13,7 @@ use HexBadge\Core\Validator;
 use HexBadge\Models\User;
 use HexBadge\Models\UserInvitation;
 use HexBadge\Services\InvitationService;
+use HexBadge\Services\HermesCompanyAccess;
 use InvalidArgumentException;
 
 /**
@@ -153,6 +154,7 @@ final class UserController extends Controller
             'user'         => $user,
             'companies'    => $this->companiesForSelector(),
             'assignedIds'  => User::companyIds((int) $user['id']),
+            'managedByHermes' => HermesCompanyAccess::isManaged($user),
             'errors'       => [],
         ]);
     }
@@ -172,6 +174,10 @@ final class UserController extends Controller
         }
         if ($resp = $this->assertCanManageUser($user)) {
             return $resp;
+        }
+
+        if (HermesCompanyAccess::isManaged($user)) {
+            return Response::html('<h1>403 — Las empresas de este administrador se gestionan desde Hermes.</h1>', 403);
         }
 
         $companyIds = $this->allowedCompaniesFromRequest($request);

@@ -50,7 +50,7 @@ $showUserCompanyColumn = $hasManyCompanies || array_filter($users, static fn (ar
     <p class="muted" style="font-size:.85rem">La persona recibe un email con un enlace para definir su contraseña (válido 7 días).<?php if ($hasManyCompanies): ?> El rol <strong>Superadmin</strong> es global (ignora la empresa).<?php endif; ?></p>
 </section>
 <?php else: ?>
-<p class="muted">Las cuentas se crean automáticamente la primera vez que alguien inicia sesión con Hermes, con el rol asignado en Hermes. Asígnales aquí sus empresas.</p>
+<p class="muted">Las cuentas se crean automáticamente la primera vez que alguien inicia sesión con Hermes, con el rol asignado en Hermes.<?php if (\HexBadge\Services\HermesCompanyAccess::enabled()): ?> Las empresas de los administradores se asignan en Hermes; las de los issuers se gestionan aquí.<?php else: ?> Asígnales aquí sus empresas.<?php endif; ?></p>
 <?php endif; ?>
 
 <?php if ($hasManyCompanies): ?>

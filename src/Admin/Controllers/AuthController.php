@@ -17,6 +17,7 @@ use HexBadge\Core\Session;
 use HexBadge\Core\Validator;
 use HexBadge\Models\User;
 use HexBadge\Services\HermesClient;
+use HexBadge\Services\HermesCompanyAccess;
 use HexBadge\Services\PasswordResetService;
 use PDOException;
 use Throwable;
@@ -353,7 +354,13 @@ final class AuthController extends Controller
             return $this->hermesFailed($request, 'no_role', 'Tu cuenta de Hermes no tiene un rol asignado en HexBadge. Pide acceso a un administrador de Hermes.', ['sub' => $claims['sub']]);
         }
 
-        $user = $this->provision($request, $claims, $role);
+        try {
+            $companyUuids = HermesCompanyAccess::fromClaims($claims, $role);
+        } catch (\InvalidArgumentException) {
+            return $this->hermesFailed($request, 'invalid_companies', 'Tu acceso a empresas no está configurado correctamente en Hermes. Contacta a un administrador.', ['sub' => $claims['sub']]);
+        }
+
+        $user = $this->provision($request, $claims, $role, $companyUuids);
         if ($user instanceof Response) {
             return $user;
         }
@@ -464,7 +471,7 @@ final class AuthController extends Controller
      * @param array<string,mixed> $claims
      * @return array<string,mixed>|Response
      */
-    private function provision(Request $request, array $claims, string $role): array|Response
+    private function provision(Request $request, array $claims, string $role, ?array $companyUuids = null): array|Response
     {
         $sub      = (string) $claims['sub'];
         $email    = strtolower(trim(is_string($claims['email'] ?? null) ? $claims['email'] : ''));
@@ -490,8 +497,17 @@ final class AuthController extends Controller
                 }
 
                 $events = array_merge($events, $this->applyClaims($db, $user, $name, $verified ? $email : null, $role));
+                if ($companyUuids !== null) {
+                    $change = HermesCompanyAccess::sync($db, (int) $user['id'], $companyUuids);
+                    if ($change !== null) {
+                        $events[] = ['user.hermes.companies_changed', $change];
+                    }
+                }
                 $db->commit();
                 break;
+            } catch (\InvalidArgumentException) {
+                $db->rollBack();
+                return $this->hermesFailed($request, 'invalid_companies', 'Tu acceso a empresas no está configurado correctamente en Hermes. Contacta a un administrador.', ['sub' => $sub]);
             } catch (PDOException $exception) {
                 $db->rollBack();
                 $key = User::duplicateKey($exception->errorInfo);

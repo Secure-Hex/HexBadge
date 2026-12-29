@@ -26,7 +26,8 @@ file_put_contents($envFile, $baseEnv . "\n"
     . "HERMES_CLIENT_ID=hexbadge-test\n"
     . "HERMES_CLIENT_SECRET=test-secret\n"
     . "HERMES_REDIRECT_URI=https://badge.test.invalid/auth/hermes/callback\n"
-    . 'ADMIN_LOCAL_LOGIN=' . ($mode === 'local-login' ? 'true' : 'false') . "\n");
+    . 'ADMIN_LOCAL_LOGIN=' . ($mode === 'local-login' ? 'true' : 'false') . "\n"
+    . 'HERMES_COMPANY_ACCESS=' . ($mode === 'company-access' ? 'true' : 'false') . "\n");
 define('HEXBADGE_ENV_FILE', $envFile);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
@@ -246,6 +247,14 @@ if ($mode === 'provision') {
     echo loggedInTo($response, '/admin') ? 'USER ' . (int) $_SESSION['user_id'] : 'FAIL ' . (string) ($_SESSION['_flash']['error'] ?? 'unknown');
     @unlink($envFile);
     exit(0);
+}
+
+// =====================================================================================
+// Company-scoped administrators (separate process/config from the legacy regression suite)
+// =====================================================================================
+if ($mode === 'company-access') {
+    require __DIR__ . '/hermes_companies_test.php';
+    exit($failures === 0 ? 0 : 1);
 }
 
 // =====================================================================================

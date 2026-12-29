@@ -166,6 +166,7 @@ $router->post('/admin/settings', [SettingsController::class, 'save']);
 $router->post('/admin/settings/test', [SettingsController::class, 'test']);
 
 // --- API REST v1 ---
+$router->get('/api/v1/companies', [ApiController::class, 'listCompanies']);
 $router->get('/api/v1/templates', [ApiController::class, 'listTemplates']);
 $router->get('/api/v1/templates/{uuid}', [ApiController::class, 'getTemplate']);
 $router->post('/api/v1/badges/issue', [ApiController::class, 'issueBadge']);

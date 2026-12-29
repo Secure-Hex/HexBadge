@@ -28,6 +28,7 @@ final class ApiOperations
 {
     /** Scopes aceptados por operación: basta con tener uno. */
     public const SCOPES = [
+        'listCompanies' => ['companies:read'],
         'listTemplates' => ['templates:read', 'badges:read'],
         'getTemplate'   => ['templates:read', 'badges:read'],
         'issueBadge'    => ['badges:issue'],
@@ -52,7 +53,7 @@ final class ApiOperations
      * @param array<string,mixed> $apiKey     Registro de la API key autenticada.
      * @param int|null            $companyId  Empresa del dueño. NULL = superadmin global (sin filtro).
      */
-    private function __construct(private array $apiKey, private ?int $companyId, private Request $request)
+    private function __construct(private array $apiKey, private ?int $companyId, private Request $request, private bool $globalAdmin)
     {
     }
 
@@ -89,7 +90,7 @@ final class ApiOperations
             return self::fail('RATE_LIMITED', 'Demasiadas solicitudes', 429);
         }
 
-        return new self($key, $companyId, $request);
+        return new self($key, $companyId, $request, $owner['role'] === 'superadmin' && $companyId === null);
     }
 
     /** ¿La key tiene alguno de los scopes que acepta la operación? */
@@ -112,6 +113,15 @@ final class ApiOperations
     }
 
     // ---- Operaciones -------------------------------------------------
+
+    /** Minimal, active company catalog for Hermes. Never expose SMTP or other company data. */
+    public function listCompanies(): array
+    {
+        if (!$this->globalAdmin) {
+            return self::fail('GLOBAL_ADMIN_REQUIRED', 'Se requiere una API key de un superadmin global', 403);
+        }
+        return self::ok(Company::activeCatalog());
+    }
 
     /** @return array<string,mixed> */
     public function listTemplates(): array

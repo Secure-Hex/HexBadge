@@ -147,6 +147,9 @@ HexBadge es PHP puro, así que corre en hosting compartido. Resumen (guía compl
 
 ## 🔐 Roles
 
+El alcance por empresas de los administradores puede gestionarse desde Hermes;
+ver el [contrato y la activación coordinada](docs/hermes-company-access.md).
+
 | Acción | Issuer | Admin | Superadmin |
 |---|:--:|:--:|:--:|
 | Crear templates / emitir badges / certificados | ✅ | ✅ | ✅ |

@@ -17,6 +17,15 @@ use HexBadge\Core\View;
     <div class="alert alert-error"><?php foreach ($errors as $err): ?><div><?= e($err) ?></div><?php endforeach; ?></div>
 <?php endif; ?>
 
+<?php if ($managedByHermes ?? false): ?>
+<p>Las empresas de este administrador se gestionan desde Hermes. Las asignaciones se actualizan al iniciar sesión.</p>
+<ul>
+    <?php foreach ($companies as $company): ?>
+        <?php if (in_array((int) $company['id'], $assignedIds, true)): ?><li><?= e((string) $company['name']) ?></li><?php endif; ?>
+    <?php endforeach; ?>
+</ul>
+<a class="btn" href="/admin/users">Volver a usuarios</a>
+<?php else: ?>
 <form method="POST" action="/admin/users/<?= e((string) $user['uuid']) ?>" style="max-width:480px">
     <?= CSRF::field() ?>
     <?= View::renderPartial('layout/company_multiselect', ['companies' => $companies, 'selectedIds' => $assignedIds, 'label' => 'Empresas con acceso (una o más)']) ?>
@@ -27,3 +36,4 @@ use HexBadge\Core\View;
         <a class="btn" href="/admin/users">Cancelar</a>
     </div>
 </form>
+<?php endif; ?>
